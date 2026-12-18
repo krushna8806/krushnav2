@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // One record per registered visitor (document id = email address).
+    match /visitors/{email} {
+      allow create: if request.resource.data.keys().hasOnly(['name', 'email', 'time', 'ua'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 40
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 100
+        && request.resource.data.email == email
+        && request.resource.data.time is string && request.resource.data.time.size() <= 40
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 200;
+      allow read: if request.auth != null;      // only the signed-in admin
+      allow update, delete: if false;
+    }
+
+    // Visitor activity log (visits, resume downloads, popup, failed admin logins ...)
+    match /activity/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['time', 'type', 'detail', 'name', 'session'])
+        && request.resource.data.type in ['visit', 'register', 'resume_download', 'social_click', 'popup_shown', 'admin_login_ok', 'admin_login_fail']
+        && request.resource.data.time is string && request.resource.data.time.size() <= 40
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 200
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.session is string && request.resource.data.session.size() <= 20;
+      allow read: if request.auth != null;      // only the signed-in admin
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Krushna Chavan | Penetration Tester &amp; Ethical Hacker</title>
+  <meta name="description" content="Portfolio of Krushna Chavan - Penetration Tester and Ethical Hacker focused on web application security, vulnerability assessment and vulnerability management.">
+  <meta name="theme-color" content="#050a0f">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="is-intro">
+
+  <!-- ===================== INTRO (10 seconds) ===================== -->
+  <div id="intro" class="intro" aria-hidden="true">
+    <canvas id="introRain"></canvas>
+    <div class="intro-scan"></div>
+    <div class="intro-terminal">
+      <div class="intro-bar"><i></i><i></i><i></i><span>root@kali: ~/krushna-chavan</span></div>
+      <div id="introLines" class="intro-lines"></div>
+      <div class="intro-progress"><div id="introFill"></div></div>
+      <div id="introPct" class="intro-pct">0%</div>
+    </div>
+    <div id="introReveal" class="intro-reveal">
+      <div class="intro-granted">ACCESS GRANTED</div>
+      <div class="intro-name glitch" data-text="KRUSHNA CHAVAN">KRUSHNA CHAVAN</div>
+    </div>
+    <button id="introSkip" class="intro-skip" hidden>Skip &rsaquo;</button>
+  </div>
+
+  <canvas id="bgRain" class="bg-rain" aria-hidden="true"></canvas>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-vignette" aria-hidden="true"></div>
+
+  <!-- ===================== NAV ===================== -->
+  <header class="nav" id="nav">
+    <a class="brand" href="#home" aria-label="Home">
+      <img src="assets/favicon.svg" alt="" width="34" height="34">
+      <span>KC<em>/sec</em></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="Main">
+      <a href="#about">About</a>
+      <a href="#skills">Toolkit</a>
+      <a href="#findings">Findings</a>
+      <a href="#projects">Projects</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="btn btn-sm" id="navResume" href="assets/resume.pdf" download="Krushna_Chavan_Resume.pdf">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Resume
+      </a>
+      <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ===================== HERO ===================== -->
+    <section id="home" class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow reveal">/ Cybersecurity portfolio</p>
+        <h1 id="heroName" class="hero-name" aria-label="Krushna Chavan" title="">
+          <span id="heroNameText">Krushna Chavan</span>
+        </h1>
+        <p class="roles" aria-label="Penetration Tester, Ethical Hacker">
+          <span id="role1" class="role"></span>
+          <span class="role-sep" id="roleSep">/</span>
+          <span id="role2" class="role role-alt"></span><span class="cursor" aria-hidden="true"></span>
+        </p>
+        <p id="heroGreet" class="hero-greet" hidden></p>
+        <p class="lead reveal">Break it. Understand it. <em>Defend it.</em> I study how attackers exploit weaknesses so organizations can close the door first.</p>
+        <div class="hero-cta reveal">
+          <a class="btn btn-primary" id="heroResume" href="assets/resume.pdf" download="Krushna_Chavan_Resume.pdf">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Download Resume
+          </a>
+          <a class="btn btn-ghost" href="#contact">Get in touch</a>
+        </div>
+        <ul class="hero-stats reveal">
+          <li><b>8+</b><span>Security tools</span></li>
+          <li><b>8</b><span>Vulnerability types found</span></li>
+          <li><b>24/7</b><span>Learning mode</span></li>
+        </ul>
+      </div>
+
+      <div class="hero-art reveal">
+        <div class="art-frame">
+          <img src="assets/hero-hacker.svg" alt="Illustration of a hooded ethical hacker working at a glowing laptop" width="600" height="600">
+          <div class="art-chip chip-a"><span class="dot"></span> Scanning target&hellip;</div>
+          <div class="art-chip chip-b">pentest mode: ON</div>
+        </div>
+      </div>
+
+      <a href="#about" class="scroll-hint" aria-label="Scroll to about">scroll <i></i></a>
+    </section>
+
+    <!-- ===================== MARQUEE ===================== -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>NMAP</span><span>BURP SUITE</span><span>METASPLOIT</span><span>JOHN THE RIPPER</span><span>OWASP ZAP</span><span>WIRESHARK</span><span>KALI LINUX</span><span>NESSUS</span>
+        <span>NMAP</span><span>BURP SUITE</span><span>METASPLOIT</span><span>JOHN THE RIPPER</span><span>OWASP ZAP</span><span>WIRESHARK</span><span>KALI LINUX</span><span>NESSUS</span>
+      </div>
+    </div>
+
+    <!-- ===================== ABOUT ===================== -->
+    <section id="about" class="section">
+      <div class="section-head reveal">
+        <p class="eyebrow">/ 01 / About me</p>
+        <h2>Boutique approach. <em>Offensive</em> mindset.</h2>
+      </div>
+      <div class="about-grid">
+        <div class="about-text reveal">
+          <p>I am a passionate <strong>Penetration Tester and Ethical Hacker</strong> with a Bachelor of Computer Applications (B.C.A.) degree from <strong>Vidhyadhan College</strong> and professional training in Ethical Hacking from <strong>Ethas Cyber Security Hub, Chhatrapati Sambhajinagar</strong>.</p>
+          <p>I have a strong interest in Cybersecurity, Web Application Security, Penetration Testing, Vulnerability Assessment, and Vulnerability Management. I am particularly curious about understanding how cyber threats emerge, how attackers exploit security weaknesses, and how these vulnerabilities can be identified, analyzed, and mitigated.</p>
+          <p>I have hands-on experience with various cybersecurity tools, including <strong>Nmap, Burp Suite, Metasploit Framework, John the Ripper, OWASP ZAP, Wireshark, Kali Linux, and Nessus</strong>.</p>
+          <p>During my practical learning and security testing activities, I have successfully identified several potential security vulnerabilities, including <strong>SQL Injection (MySQLi), Authentication Bypass, HTML Injection, Boolean-Based Blind SQL Injection, Time-Based Blind SQL Injection, DOM-Based vulnerabilities, UNION-Based SQL Injection, and Missing Rate Limiting</strong>.</p>
+          <p>I am a continuous learner who enjoys exploring new technologies, understanding emerging cyber threats, and improving my technical skills. My goal is to strengthen my expertise in offensive security, contribute to identifying and mitigating security vulnerabilities, and help organizations build more secure digital environments.</p>
+          <blockquote><strong>I believe that understanding how attacks work is the first step toward building stronger defenses.</strong></blockquote>
+        </div>
+        <aside class="about-side reveal">
+          <figure class="card art-card">
+            <img src="assets/globe-network.svg" alt="Network graph with a highlighted vulnerable node" width="520" height="420" loading="lazy">
+          </figure>
+          <ul class="edu card">
+            <li><span class="tag">Education</span><b>B.C.A.</b><small>Vidhyadhan College</small></li>
+            <li><span class="tag">Training</span><b>Ethical Hacking</b><small>Ethas Cyber Security Hub, Chhatrapati Sambhajinagar</small></li>
+            <li><span class="tag">Focus</span><b>Web App Security</b><small>Pentesting &middot; Vulnerability Assessment &amp; Management</small></li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================== SKILLS ===================== -->
+    <section id="skills" class="section">
+      <div class="section-head reveal">
+        <p class="eyebrow">/ 02 / Toolkit</p>
+        <h2>What I <em>work with</em></h2>
+        <p class="sub">Hands-on experience with the industry-standard tools used in real security assessments.</p>
+      </div>
+      <div class="cards">
+        <article class="card tool reveal"><span class="num">/ 01</span><h3>Nmap</h3><p>Network discovery, port scanning and service fingerprinting.</p></article>
+        <article class="card tool reveal"><span class="num">/ 02</span><h3>Burp Suite</h3><p>Intercepting, tampering and testing web application traffic.</p></article>
+        <article class="card tool reveal"><span class="num">/ 03</span><h3>Metasploit Framework</h3><p>Exploit development workflow and controlled exploitation.</p></article>
+        <article class="card tool reveal"><span class="num">/ 04</span><h3>John the Ripper</h3><p>Password auditing and hash strength analysis.</p></article>
+        <article class="card tool reveal"><span class="num">/ 05</span><h3>OWASP ZAP</h3><p>Automated and manual dynamic web vulnerability scanning.</p></article>
+        <article class="card tool reveal"><span class="num">/ 06</span><h3>Wireshark</h3><p>Packet capture and protocol-level traffic analysis.</p></article>
+        <article class="card tool reveal"><span class="num">/ 07</span><h3>Kali Linux</h3><p>Primary offensive security platform and toolbox.</p></article>
+        <article class="card tool reveal"><span class="num">/ 08</span><h3>Nessus</h3><p>Vulnerability assessment and management scanning.</p></article>
+      </div>
+    </section>
+
+    <!-- ===================== FINDINGS ===================== -->
+    <section id="findings" class="section">
+      <div class="section-head reveal">
+        <p class="eyebrow">/ 03 / Findings</p>
+        <h2>Weaknesses I've <em>uncovered</em></h2>
+        <p class="sub">Vulnerabilities identified during practical learning and authorized security testing activities.</p>
+      </div>
+      <div class="vulns">
+        <div class="vuln reveal"><code>SQLi</code><h3>SQL Injection (MySQLi)</h3></div>
+        <div class="vuln reveal"><code>AUTH</code><h3>Authentication Bypass</h3></div>
+        <div class="vuln reveal"><code>HTML</code><h3>HTML Injection</h3></div>
+        <div class="vuln reveal"><code>BLIND</code><h3>Boolean-Based Blind SQL Injection</h3></div>
+        <div class="vuln reveal"><code>TIME</code><h3>Time-Based Blind SQL Injection</h3></div>
+        <div class="vuln reveal"><code>DOM</code><h3>DOM-Based Vulnerabilities</h3></div>
+        <div class="vuln reveal"><code>UNION</code><h3>UNION-Based SQL Injection</h3></div>
+        <div class="vuln reveal"><code>RATE</code><h3>Missing Rate Limiting</h3></div>
+      </div>
+    </section>
+
+    <!-- ===================== PROJECTS ===================== -->
+    <section id="projects" class="section">
+      <div class="section-head reveal">
+        <p class="eyebrow">/ 04 / Featured projects</p>
+        <h2>Featured <em>Projects</em></h2>
+      </div>
+      <div class="soon reveal">
+        <div class="soon-ring"><span>&#9881;</span></div>
+        <p class="soon-title glitch" data-text="COMING SOON">COMING SOON</p>
+        <p class="soon-sub">Case studies, write-ups and lab projects are being prepared. Check back shortly.</p>
+        <div class="soon-bar"><i></i></div>
+      </div>
+    </section>
+
+    <!-- ===================== CONTACT ===================== -->
+    <section id="contact" class="section contact">
+      <div class="section-head reveal">
+        <p class="eyebrow">/ 05 / Contact</p>
+        <h2>Your systems are high-stakes. <em>So is my focus.</em></h2>
+        <p class="sub">Open to internships, junior pentesting roles and collaborations.</p>
+      </div>
+      <div class="contact-grid reveal">
+        <a class="contact-card" id="mailLink" href="mailto:krushnachavan8806@gmail.com">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 6h18v12H3zM3 7l9 7 9-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <small>Email</small><b>krushnachavan8806@gmail.com</b><span class="go">&rarr;</span>
+        </a>
+        <a class="contact-card" id="liLink" href="https://www.linkedin.com/in/krushna-chavan-19ba82446/" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M4 9h4v11H4zM6 4a2 2 0 110 4 2 2 0 010-4zM10 9h4v1.6C14.8 9.4 16 8.8 17.4 8.8 20 8.8 21 10.5 21 13v7h-4v-6c0-1.2-.4-2-1.600-2-1.200 0-2 .9-2 2.200V20h-4z" fill="currentColor"/></svg>
+          <small>LinkedIn</small><b>krushna-chavan</b><span class="go">&rarr;</span>
+        </a>
+        <a class="contact-card" id="ghLink" href="https://github.com/krushna8806" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 2a10 10 0 00-3.200 19.500c.5.100.700-.2.700-.5v-1.800c-2.800.6-3.400-1.200-3.400-1.200-.5-1.200-1.100-1.500-1.100-1.500-.9-.6.100-.6.100-.6 1 .1 1.500 1 1.500 1 .9 1.500 2.300 1.100 2.900.8.100-.6.300-1.100.6-1.300-2.200-.3-4.600-1.100-4.600-5 0-1.100.4-2 1-2.700-.1-.3-.4-1.300.1-2.700 0 0 .8-.3 2.700 1a9.400 9.400 0 015 0c1.900-1.300 2.700-1 2.700-1 .5 1.400.2 2.400.1 2.700.6.700 1 1.600 1 2.700 0 3.900-2.300 4.700-4.600 5 .4.300.7.900.7 1.900v2.800c0 .3.200.6.700.5A10 10 0 0012 2z" fill="currentColor"/></svg>
+          <small>GitHub</small><b>@krushna8806</b><span class="go">&rarr;</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-row">
+      <span>&copy; <span id="year">2026</span> Krushna Chavan. All rights reserved.</span>
+      <span class="footer-quote">Understanding attacks &rarr; building defenses.</span>
+    </div>
+  </footer>
+
+  <!-- ===================== GATE: name + email ===================== -->
+  <div id="gate" class="overlay" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden>
+    <form id="gateForm" class="modal gate" novalidate autocomplete="on">
+      <div class="modal-bar"><i></i><i></i><i></i><span>identify@krushna-sec:~$</span></div>
+      <div class="modal-body">
+        <h2 id="gateTitle" class="glitch" data-text="IDENTIFY YOURSELF">IDENTIFY YOURSELF</h2>
+        <p class="muted">Enter your real name and email to access the portfolio.</p>
+
+        <label for="gName">Full name</label>
+        <input id="gName" name="name" type="text" inputmode="text" autocomplete="name" maxlength="40" placeholder="e.g. Rahul Sharma" spellcheck="false" required>
+        <p class="err" id="gNameErr" role="alert"></p>
+
+        <label for="gEmail">Email address</label>
+        <input id="gEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="100" placeholder="you@gmail.com" spellcheck="false" required>
+        <p class="err" id="gEmailErr" role="alert"></p>
+
+        <button class="btn btn-primary btn-block" type="submit">Enter &rarr;</button>
+        <p class="tiny">Your name and email are stored so the site owner can see who visited. Nothing is sold or shared.</p>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================== GREETING ===================== -->
+  <div id="greet" class="greet" hidden>
+    <canvas id="greetRain"></canvas>
+    <div class="greet-inner">
+      <p class="greet-top">ACCESS GRANTED</p>
+      <h2 id="greetName" class="greet-name"></h2>
+      <p class="greet-sub">Welcome to my corner of the internet.</p>
+    </div>
+  </div>
+
+  <!-- ===================== SOCIAL POPUP (once) ===================== -->
+  <div id="social" class="overlay" role="dialog" aria-modal="true" aria-labelledby="socialTitle" hidden>
+    <div class="modal social">
+      <div class="modal-bar"><i></i><i></i><i></i><span>root@krushna-sec:~# follow --all</span>
+        <button class="x" id="socialClose" aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <p class="eyebrow">/ incoming transmission</p>
+        <h2 id="socialTitle" class="glitch" data-text="FOLLOW THE SIGNAL">FOLLOW THE SIGNAL</h2>
+        <p class="muted">Would you like to follow us on social media? Connect for security write-ups, labs and updates.</p>
+        <div class="social-grid">
+          <a class="social-card" id="socGh" href="https://github.com/krushna8806" target="_blank" rel="noopener noreferrer">
+            <div class="social-shot"><img id="socGhImg" src="https://github.com/krushna8806.png?size=300" alt="GitHub profile picture of Krushna Chavan" width="150" height="150" loading="lazy"></div>
+            <b>GitHub</b><small>@krushna8806</small><span class="btn btn-sm">Follow on GitHub</span>
+          </a>
+          <a class="social-card" id="socLi" href="https://www.linkedin.com/in/krushna-chavan-19ba82446/" target="_blank" rel="noopener noreferrer">
+            <div class="social-shot wide"><img id="socLiImg" src="assets/linkedin-profile.png" alt="LinkedIn profile of Krushna Chavan" width="300" height="190" loading="lazy"></div>
+            <b>LinkedIn</b><small>Krushna Chavan</small><span class="btn btn-sm">Connect on LinkedIn</span>
+          </a>
+        </div>
+        <button id="socialLater" class="link-btn" type="button">Maybe later</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== ADMIN LOGIN ===================== -->
+  <div id="login" class="overlay" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden>
+    <form id="loginForm" class="modal login" novalidate autocomplete="off">
+      <div class="modal-bar"><i></i><i></i><i></i><span>root@krushna-sec:~# sudo -i</span>
+        <button class="x" type="button" id="loginClose" aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <h2 id="loginTitle" class="glitch" data-text="RESTRICTED AREA">RESTRICTED AREA</h2>
+        <p class="muted">Authorized personnel only.</p>
+        <label for="lUser">Username</label>
+        <input id="lUser" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40">
+        <label for="lPass">Password</label>
+        <input id="lPass" type="password" autocomplete="off" maxlength="100">
+        <p class="err" id="loginErr" role="alert"></p>
+        <button class="btn btn-primary btn-block" id="loginBtn" type="submit">Authenticate</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================== ADMIN PANEL ===================== -->
+  <div id="admin" class="admin" hidden>
+    <div class="admin-top">
+      <div><b>ADMIN CONSOLE</b> <span id="adminMode" class="pill"></span></div>
+      <div class="admin-actions">
+        <button class="btn btn-sm" id="admRefresh" type="button">Refresh</button>
+        <button class="btn btn-sm" id="admCsv" type="button">Export CSV</button>
+        <button class="btn btn-sm btn-danger" id="admLogout" type="button">Logout</button>
+      </div>
+    </div>
+    <div class="admin-body">
+      <div class="stats">
+        <div class="stat"><small>Registered visitors</small><b id="stUsers">0</b></div>
+        <div class="stat"><small>Page visits</small><b id="stVisits">0</b></div>
+        <div class="stat"><small>Resume downloads</small><b id="stResume">0</b></div>
+        <div class="stat"><small>Last 24 hours</small><b id="stDay">0</b></div>
+      </div>
+      <p id="adminNote" class="note" hidden></p>
+      <div class="tabs" role="tablist">
+        <button class="tab active" role="tab" data-tab="users" type="button">Registered users</button>
+        <button class="tab" role="tab" data-tab="activity" type="button">Visitor activity log</button>
+      </div>
+      <div class="table-wrap" id="tab-users">
+        <table><thead><tr><th>#</th><th>Name</th><th>Gmail / Email</th><th>Registered at</th></tr></thead><tbody id="usersBody"></tbody></table>
+      </div>
+      <div class="table-wrap" id="tab-activity" hidden>
+        <table><thead><tr><th>Time</th><th>Event</th><th>Visitor</th><th>Details</th></tr></thead><tbody id="activityBody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript><div class="noscript">This portfolio needs JavaScript enabled.</div></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

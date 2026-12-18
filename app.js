@@ -1,0 +1,580 @@
+import { CONFIG } from "./config.js";
+import { validateName, validateEmail, cleanNameInput, cleanEmailInput } from "./validators.js";
+import {
+  initStore, storageMode, addVisitor, addActivity,
+  adminSignIn, adminSignOut, listVisitors, listActivity,
+} from "./storage.js";
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// -------------------------------------------------------------------- state
+const LS_USER = "kc_user";
+const LS_POPUP = "kc_social_shown";
+const LS_LOCK = "kc_admin_lock";
+const SESSION = (() => {
+  try {
+    let s = sessionStorage.getItem("kc_sid");
+    if (!s) { s = Math.random().toString(36).slice(2, 10); sessionStorage.setItem("kc_sid", s); }
+    return s;
+  } catch { return "nosession"; }
+})();
+
+function loadUser() {
+  try {
+    const u = JSON.parse(localStorage.getItem(LS_USER) || "null");
+    if (u && u.name && u.email && validateName(u.name).ok && validateEmail(u.email).ok) return u;
+  } catch { /* ignore */ }
+  return null;
+}
+let user = loadUser();
+
+function log(type, detail = "") {
+  addActivity({
+    time: new Date().toISOString(),
+    type,
+    detail: String(detail).slice(0, 200),
+    name: user ? user.name : "Anonymous",
+    session: SESSION,
+  });
+}
+
+function toast(msg, ms = 3200) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), ms);
+}
+
+// ------------------------------------------------------------- matrix rain
+function startRain(canvas, { speed = 1, color = "#00ff9c", fade = 0.07, size = 16 } = {}) {
+  const ctx = canvas.getContext("2d");
+  const chars = "01アイウエオカキクケコサシスセソタチツテトナニヌネノ{}[]<>/\\$#%&*+=ABCDEF";
+  let w, h, cols, drops, raf, last = 0, running = true;
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    w = canvas.width = innerWidth * dpr; h = canvas.height = innerHeight * dpr;
+    canvas.style.width = innerWidth + "px"; canvas.style.height = innerHeight + "px";
+    const fs = size * dpr;
+    ctx.font = fs + "px monospace";
+    cols = Math.ceil(w / fs);
+    drops = Array.from({ length: cols }, () => Math.random() * -60);
+    canvas._fs = fs;
+  }
+  resize();
+  addEventListener("resize", resize);
+  function frame(t) {
+    if (!running) return;
+    raf = requestAnimationFrame(frame);
+    if (t - last < 45 / speed) return;
+    last = t;
+    ctx.fillStyle = `rgba(0,0,0,${fade})`;
+    ctx.fillRect(0, 0, w, h);
+    const fs = canvas._fs;
+    for (let i = 0; i < cols; i++) {
+      const ch = chars[(Math.random() * chars.length) | 0];
+      const y = drops[i] * fs;
+      ctx.fillStyle = Math.random() > 0.975 ? "#eafff6" : color;
+      ctx.fillText(ch, i * fs, y);
+      if (y > h && Math.random() > 0.975) drops[i] = 0;
+      drops[i] += 1;
+    }
+  }
+  raf = requestAnimationFrame(frame);
+  return () => { running = false; cancelAnimationFrame(raf); removeEventListener("resize", resize); };
+}
+
+// ------------------------------------------------------------- text effects
+async function typeInto(el, text, delay = 55) {
+  el.textContent = "";
+  for (const ch of text) { el.textContent += ch; await sleep(delay); }
+}
+
+function scrambleReveal(el, finalText, duration = 1400) {
+  const glyphs = "!<>-_\\/[]{}=+*^?#01";
+  const start = performance.now();
+  return new Promise((resolve) => {
+    (function tick(now) {
+      const p = Math.min(1, (now - start) / duration);
+      let out = "";
+      for (let i = 0; i < finalText.length; i++) {
+        const ch = finalText[i];
+        if (ch === " ") { out += " "; continue; }
+        out += i < finalText.length * p ? ch : glyphs[(Math.random() * glyphs.length) | 0];
+      }
+      el.textContent = out;
+      if (p < 1) requestAnimationFrame(tick); else { el.textContent = finalText; resolve(); }
+    })(start);
+  });
+}
+
+// --------------------------------------------------------------------- intro
+async function runIntro() {
+  const intro = $("#intro");
+  const total = CONFIG.introSeconds * 1000;
+  const lines = [
+    ["info", "[  0.001 ] booting secure shell v7.3 ..."],
+    ["", "[  0.314 ] mounting encrypted volume /dev/krushna ..... OK"],
+    ["info", "[  0.892 ] loading toolkit: nmap burpsuite metasploit zap wireshark nessus"],
+    ["", "[  1.640 ] spoofing MAC address ........................ OK"],
+    ["warn", "[  2.215 ] WARNING: firewall detected on port 443"],
+    ["", "[  2.770 ] enumerating subdomains ...................... 42 found"],
+    ["", "[  3.508 ] fuzzing input fields ......................... OK"],
+    ["bad", "[  4.190 ] ALERT: SQL injection point located  '  OR 1=1 --"],
+    ["", "[  4.866 ] ' UNION SELECT user,pass FROM admin ........ blocked by patch"],
+    ["info", "[  5.532 ] reporting finding -> responsible disclosure"],
+    ["", "[  6.304 ] hardening systems ........................... OK"],
+    ["", "[  7.010 ] verifying integrity checksum ................. OK"],
+    ["info", "[  7.640 ] authenticating visitor ...................... "],
+  ];
+  const box = $("#introLines");
+  const fill = $("#introFill");
+  const pct = $("#introPct");
+  const terminal = $(".intro-terminal");
+  const reveal = $("#introReveal");
+
+  const stopRain = startRain($("#introRain"), { speed: 1.2, fade: 0.06 });
+  if (user) { const s = $("#introSkip"); s.hidden = false; }
+
+  let finished = false;
+  const done = () => {
+    if (finished) return; finished = true;
+    intro.classList.add("out");
+    document.body.classList.remove("is-intro");
+    setTimeout(() => { stopRain(); intro.remove(); }, 900);
+    finishResolve();
+  };
+  let finishResolve; const finished$ = new Promise((r) => (finishResolve = r));
+  $("#introSkip").addEventListener("click", done);
+
+  const t0 = performance.now();
+  // progress bar over 0 -> 7.9 s
+  (function prog(now) {
+    if (finished) return;
+    const p = Math.min(1, (now - t0) / (total * 0.79));
+    fill.style.width = p * 100 + "%";
+    pct.textContent = Math.floor(p * 100) + "%";
+    if (p < 1) requestAnimationFrame(prog);
+  })(t0);
+
+  // lines spread across 0.2 -> 7.7 s
+  lines.forEach(([cls, text], i) => {
+    setTimeout(() => {
+      if (finished) return;
+      const d = document.createElement("div");
+      if (cls) d.className = cls;
+      d.textContent = text;
+      box.appendChild(d);
+      while (box.children.length > 11) box.firstChild.remove();
+    }, 200 + (i * (total * 0.75)) / lines.length);
+  });
+
+  setTimeout(() => { if (!finished) terminal.classList.add("fade"); }, total * 0.8);
+  setTimeout(() => {
+    if (finished) return;
+    reveal.classList.add("show");
+    $(".intro-name").classList.add("on");
+  }, total * 0.82);
+  setTimeout(done, total);
+  await finished$;
+}
+
+// ---------------------------------------------------------------- hero text
+async function heroSequence() {
+  const nameEl = $("#heroNameText");
+  const [r1, r2] = CONFIG.owner.roles;
+  const e1 = $("#role1"), e2 = $("#role2"), sep = $("#roleSep");
+  if (reduceMotion) { e1.textContent = r1; e2.textContent = r2; sep.classList.add("show"); $$(".hero .reveal").forEach((n) => n.classList.add("in")); return; }
+  nameEl.textContent = "";
+  await scrambleReveal(nameEl, CONFIG.owner.name, 1300);
+  await sleep(150);
+  await typeInto(e1, r1, 50);
+  sep.classList.add("show");
+  await sleep(200);
+  await typeInto(e2, r2, 50);
+  $$(".hero .reveal").forEach((n, i) => setTimeout(() => n.classList.add("in"), i * 140));
+}
+
+// ------------------------------------------------------ scroll reveal & nav
+function setupScroll() {
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
+  $$(".reveal").forEach((el) => { if (!el.closest(".hero")) io.observe(el); });
+  const nav = $("#nav");
+  const onScroll = () => nav.classList.toggle("scrolled", scrollY > 30);
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  const burger = $("#burger"), links = $("#navLinks");
+  burger.addEventListener("click", () => {
+    const open = links.classList.toggle("open");
+    burger.setAttribute("aria-expanded", String(open));
+  });
+  $$("a", links).forEach((a) => a.addEventListener("click", () => { links.classList.remove("open"); burger.setAttribute("aria-expanded", "false"); }));
+  $("#year").textContent = new Date().getFullYear();
+}
+
+// ------------------------------------------------------- tracked link clicks
+function setupTracking() {
+  ["#navResume", "#heroResume"].forEach((sel) => {
+    $(sel).addEventListener("click", () => log("resume_download", "Resume downloaded"));
+  });
+  $("#mailLink").addEventListener("click", () => log("social_click", "email"));
+  $("#liLink").addEventListener("click", () => log("social_click", "linkedin (contact)"));
+  $("#ghLink").addEventListener("click", () => log("social_click", "github (contact)"));
+  $("#socGh").addEventListener("click", () => log("social_click", "github (popup)"));
+  $("#socLi").addEventListener("click", () => log("social_click", "linkedin (popup)"));
+}
+
+// ------------------------------------------------------------ registration
+function lockBody(on) { document.body.classList.toggle("is-locked", on); }
+
+function setupGate() {
+  const gate = $("#gate"), form = $("#gateForm");
+  const nameI = $("#gName"), mailI = $("#gEmail");
+  const nameE = $("#gNameErr"), mailE = $("#gEmailErr");
+
+  const show = (input, errEl, res) => {
+    errEl.textContent = res.ok ? "" : res.error;
+    input.classList.toggle("bad", !res.ok);
+    input.classList.toggle("good", res.ok);
+  };
+
+  // live sanitisation while typing
+  nameI.addEventListener("input", () => {
+    const c = cleanNameInput(nameI.value);
+    if (c !== nameI.value) { nameI.value = c; nameE.textContent = "Letters only - numbers and special characters are not allowed."; nameI.classList.add("bad"); }
+    else if (nameE.textContent.startsWith("Letters only")) { nameE.textContent = ""; nameI.classList.remove("bad"); }
+  });
+  nameI.addEventListener("blur", () => { if (nameI.value.trim()) show(nameI, nameE, validateName(nameI.value)); });
+  mailI.addEventListener("input", () => {
+    const c = cleanEmailInput(mailI.value);
+    if (c !== mailI.value) mailI.value = c;
+    mailE.textContent = ""; mailI.classList.remove("bad", "good");
+  });
+  mailI.addEventListener("blur", () => { if (mailI.value.trim()) show(mailI, mailE, validateEmail(mailI.value)); });
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const n = validateName(nameI.value);
+    const m = validateEmail(mailI.value);
+    show(nameI, nameE, n); show(mailI, mailE, m);
+    if (!n.ok || !m.ok) {
+      form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
+      (n.ok ? mailI : nameI).focus();
+      return;
+    }
+    user = { name: n.value, email: m.value, regAt: Date.now() };
+    try { localStorage.setItem(LS_USER, JSON.stringify(user)); } catch { /* ignore */ }
+    addVisitor({
+      name: user.name, email: user.email, time: new Date(user.regAt).toISOString(),
+      ua: (navigator.userAgent || "").slice(0, 190),
+    });
+    log("register", user.email);
+    gate.hidden = true; lockBody(false);
+    await greetUser(true);
+    scheduleSocialPopup();
+  });
+
+  return {
+    open() { gate.hidden = false; lockBody(true); setTimeout(() => nameI.focus(), 250); },
+  };
+}
+
+async function greetUser(first) {
+  const hero = $("#heroGreet");
+  hero.textContent = first ? `> Hello, ${user.name}. Access granted.` : `> Welcome back, ${user.name}.`;
+  hero.hidden = false;
+
+  if (first) {
+    const g = $("#greet");
+    const nm = $("#greetName");
+    nm.textContent = "";
+    const hi = document.createElement("span"); hi.textContent = "Welcome, ";
+    nm.append(hi, document.createTextNode(user.name));   // textContent-safe
+    g.classList.remove("out"); g.hidden = false;
+    const stop = startRain($("#greetRain"), { speed: 1.4, fade: 0.08 });
+    await sleep(3600);
+    g.classList.add("out");
+    await sleep(800);
+    g.hidden = true; stop();
+  } else {
+    toast(`Welcome back, ${user.name}`);
+  }
+}
+
+// ----------------------------------------------------------- social popup
+let popupTimer = null;
+function popupAlreadyShown() { try { return localStorage.getItem(LS_POPUP) === "1"; } catch { return true; } }
+
+function scheduleSocialPopup() {
+  if (!user || popupAlreadyShown() || popupTimer) return;
+  const due = (user.regAt || Date.now()) + CONFIG.socialPopupDelaySeconds * 1000;
+  const wait = Math.max(5000, due - Date.now());
+  popupTimer = setTimeout(showSocialPopup, wait);
+}
+
+function showSocialPopup() {
+  popupTimer = null;
+  if (popupAlreadyShown()) return;
+  // never interrupt the admin / login / gate screens - retry shortly
+  if (!$("#admin").hidden || !$("#login").hidden || !$("#gate").hidden || !$("#greet").hidden) {
+    popupTimer = setTimeout(showSocialPopup, 8000); return;
+  }
+  try { localStorage.setItem(LS_POPUP, "1"); } catch { /* ignore */ }   // mark BEFORE showing -> only ever once
+  log("popup_shown", "social popup");
+
+  const el = $("#social");
+  // image fallbacks
+  const gh = $("#socGhImg"); gh.onerror = () => { gh.onerror = null; gh.src = "assets/avatar.svg"; };
+  const li = $("#socLiImg");
+  li.onerror = () => { li.onerror = null; li.src = "assets/linkedin-profile.svg"; };
+  if (li.complete && li.naturalWidth === 0) li.src = "assets/linkedin-profile.svg";
+
+  el.hidden = false; lockBody(true);
+  const close = () => { el.hidden = true; lockBody(false); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  $("#socialClose").onclick = close;
+  $("#socialLater").onclick = close;
+  el.onclick = (e) => { if (e.target === el) close(); };
+}
+
+// ------------------------------------------------------------- admin portal
+function getLock() {
+  try { return JSON.parse(localStorage.getItem(LS_LOCK) || "null") || { fails: 0, until: 0 }; } catch { return { fails: 0, until: 0 }; }
+}
+function setLock(l) { try { localStorage.setItem(LS_LOCK, JSON.stringify(l)); } catch { /* ignore */ } }
+
+function fmtTime(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return String(iso || "");
+  return d.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+const mmss = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+function setupAdmin() {
+  const login = $("#login"), form = $("#loginForm"), err = $("#loginErr"), btn = $("#loginBtn");
+  const uI = $("#lUser"), pI = $("#lPass");
+  let lockTimer = null;
+
+  function renderLock() {
+    clearInterval(lockTimer);
+    const l = getLock();
+    const left = l.until - Date.now();
+    if (left > 0) {
+      btn.disabled = true; uI.disabled = true; pI.disabled = true;
+      const tick = () => {
+        const r = getLock().until - Date.now();
+        if (r <= 0) { clearInterval(lockTimer); setLock({ fails: 0, until: 0 }); err.textContent = ""; btn.disabled = false; uI.disabled = false; pI.disabled = false; return; }
+        err.classList.remove("info");
+        err.textContent = `Too many failed attempts. Locked for ${mmss(r)}.`;
+      };
+      tick(); lockTimer = setInterval(tick, 1000);
+      return true;
+    }
+    if (l.until && l.until <= Date.now()) setLock({ fails: 0, until: 0 });
+    btn.disabled = false; uI.disabled = false; pI.disabled = false;
+    return false;
+  }
+
+  function open() {
+    login.hidden = false; lockBody(true);
+    err.textContent = ""; uI.value = ""; pI.value = "";
+    if (!renderLock()) setTimeout(() => uI.focus(), 200);
+  }
+  function close() { login.hidden = true; clearInterval(lockTimer); if ($("#admin").hidden) lockBody(false); pI.value = ""; }
+  $("#loginClose").addEventListener("click", close);
+  login.addEventListener("click", (e) => { if (e.target === login) close(); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !login.hidden) close(); });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (renderLock()) return;
+    const u = uI.value.trim().toLowerCase();
+    const p = pI.value;
+    btn.disabled = true; btn.textContent = "Authenticating...";
+    const okUser = u === CONFIG.adminUsername;
+    // always run the password check so timing doesn't reveal which field was wrong
+    const okPass = await adminSignIn(p);
+    btn.textContent = "Authenticate";
+    if (okUser && okPass) {
+      setLock({ fails: 0, until: 0 });
+      log("admin_login_ok", "admin signed in");
+      login.hidden = true; pI.value = "";
+      openAdmin();
+      return;
+    }
+    if (okPass && !okUser) await adminSignOut();
+    const l = getLock();
+    l.fails = (l.fails || 0) + 1;
+    log("admin_login_fail", `wrong credentials (attempt ${l.fails})`);
+    if (l.fails >= CONFIG.maxLoginAttempts) {
+      l.until = Date.now() + CONFIG.lockoutMinutes * 60 * 1000;
+      setLock(l);
+      pI.value = "";
+      renderLock();
+    } else {
+      setLock(l);
+      btn.disabled = false;
+      err.classList.remove("info");
+      err.textContent = `Access denied. ${CONFIG.maxLoginAttempts - l.fails} attempt(s) remaining.`;
+      pI.value = "";
+    }
+    form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
+  });
+
+  // hidden trigger: 3 quick clicks / taps on the name in the hero
+  const nameEl = $("#heroName");
+  let clicks = 0, timer = null;
+  nameEl.addEventListener("click", () => {
+    clicks++;
+    clearTimeout(timer);
+    timer = setTimeout(() => (clicks = 0), 1200);
+    if (clicks >= 3) { clicks = 0; open(); }
+  });
+  // optional backup: open yoursite/#portal
+  if (location.hash === "#portal") { history.replaceState(null, "", location.pathname); window.__openPortal = open; }
+
+  return { open };
+}
+
+let adminData = { users: [], acts: [] };
+
+async function openAdmin() {
+  const panel = $("#admin");
+  panel.hidden = false; lockBody(true);
+  await refreshAdmin();
+}
+
+async function refreshAdmin() {
+  await initStore();
+  const mode = storageMode();
+  const pill = $("#adminMode");
+  pill.textContent = mode === "firebase" ? "LIVE · shared database" : "LOCAL MODE";
+  pill.className = "pill" + (mode === "local" ? " local" : "");
+  const note = $("#adminNote");
+  if (mode === "local") {
+    note.hidden = false;
+    note.textContent = "Local mode: showing only data saved in THIS browser. Connect Firebase (guide, Part 3) to see visitors from all devices.";
+  } else note.hidden = true;
+
+  try {
+    const [users, acts] = await Promise.all([listVisitors(), listActivity()]);
+    adminData = { users, acts };
+  } catch (e) {
+    adminData = { users: [], acts: [] };
+    note.hidden = false;
+    note.textContent = "Could not read the database (" + (e?.code || e?.message || "error") + "). Check your Firestore rules and that the admin user exists in Firebase Authentication.";
+  }
+  renderAdmin();
+}
+
+function td(text, cls) {
+  const c = document.createElement("td");
+  if (cls) c.className = cls;
+  c.textContent = text;
+  return c;
+}
+
+function renderAdmin() {
+  const { users, acts } = adminData;
+  const ub = $("#usersBody"), ab = $("#activityBody");
+  ub.replaceChildren(); ab.replaceChildren();
+
+  if (!users.length) {
+    const tr = document.createElement("tr"); const c = td("No registered visitors yet.", "empty"); c.colSpan = 4; tr.append(c); ub.append(tr);
+  }
+  users.forEach((u, i) => {
+    const tr = document.createElement("tr");
+    tr.append(td(String(i + 1), "mono"), td(u.name), td(u.email), td(fmtTime(u.time), "mono"));
+    ub.append(tr);
+  });
+
+  if (!acts.length) {
+    const tr = document.createElement("tr"); const c = td("No activity recorded yet.", "empty"); c.colSpan = 4; tr.append(c); ab.append(tr);
+  }
+  acts.forEach((a) => {
+    const tr = document.createElement("tr");
+    const evTd = document.createElement("td");
+    const sp = document.createElement("span");
+    sp.className = "ev " + String(a.type || "").replace(/[^a-z_]/g, "");
+    sp.textContent = String(a.type || "").replace(/_/g, " ");
+    evTd.append(sp);
+    tr.append(td(fmtTime(a.time), "mono"), evTd, td(a.name || "Anonymous"), td(a.detail || ""));
+    ab.append(tr);
+  });
+
+  const dayAgo = Date.now() - 864e5;
+  $("#stUsers").textContent = users.length;
+  $("#stVisits").textContent = acts.filter((a) => a.type === "visit").length;
+  $("#stResume").textContent = acts.filter((a) => a.type === "resume_download").length;
+  $("#stDay").textContent = acts.filter((a) => new Date(a.time).getTime() > dayAgo).length;
+}
+
+function csvCell(v) {
+  let s = String(v ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;          // neutralise spreadsheet formulas
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+function exportCsv() {
+  const tab = $(".tab.active").dataset.tab;
+  const rows = tab === "users"
+    ? [["Name", "Email", "Registered at"], ...adminData.users.map((u) => [u.name, u.email, fmtTime(u.time)])]
+    : [["Time", "Event", "Visitor", "Details"], ...adminData.acts.map((a) => [fmtTime(a.time), a.type, a.name, a.detail])];
+  const blob = new Blob([rows.map((r) => r.map(csvCell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (tab === "users" ? "registered-users" : "activity-log") + ".csv";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function setupAdminPanel() {
+  $("#admRefresh").addEventListener("click", async () => { await refreshAdmin(); toast("Refreshed"); });
+  $("#admCsv").addEventListener("click", exportCsv);
+  $("#admLogout").addEventListener("click", async () => {
+    await adminSignOut();
+    $("#admin").hidden = true; lockBody(false);
+    adminData = { users: [], acts: [] };
+    toast("Logged out");
+  });
+  $$(".tab").forEach((t) => t.addEventListener("click", () => {
+    $$(".tab").forEach((x) => x.classList.toggle("active", x === t));
+    $("#tab-users").hidden = t.dataset.tab !== "users";
+    $("#tab-activity").hidden = t.dataset.tab !== "activity";
+  }));
+}
+
+// -------------------------------------------------------------------- boot
+async function boot() {
+  // resume link / names come from config so only config.js needs editing
+  $$("a[href='assets/resume.pdf']").forEach((a) => { a.href = CONFIG.resume.path; a.setAttribute("download", CONFIG.resume.downloadName); });
+
+  initStore();
+  setupScroll();
+  setupTracking();
+  setupAdminPanel();
+  const gate = setupGate();
+  const admin = setupAdmin();
+  startRain($("#bgRain"), { speed: 0.7, fade: 0.1, size: 18 });
+
+  // glitch heading effect on modal titles
+  $$(".glitch").forEach((g) => g.classList.add("on"));
+
+  log("visit", (document.referrer ? "from " + new URL(document.referrer).hostname : "direct") + " | " + innerWidth + "x" + innerHeight);
+
+  await runIntro();
+  heroSequence();
+
+  if (user) {
+    greetUser(false);
+    scheduleSocialPopup();
+  } else {
+    setTimeout(() => gate.open(), reduceMotion ? 0 : 2600);   // let the hero reveal play first
+  }
+  if (window.__openPortal) window.__openPortal();
+}
+
+boot();

@@ -1,0 +1,32 @@
+<svg viewBox="0 0 520 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Global network under analysis">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="60%">
+      <stop offset="0" stop-color="#00d4ff" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="520" height="420" fill="none"/>
+  <circle cx="260" cy="210" r="190" fill="url(#bg)"/>
+  <g fill="none" stroke="#00d4ff" stroke-opacity=".55" stroke-width="1.4">
+    <circle cx="260" cy="210" r="150"/>
+    <ellipse cx="260" cy="210" rx="150" ry="55"/>
+    <ellipse cx="260" cy="210" rx="150" ry="105"/>
+    <ellipse cx="260" cy="210" rx="55" ry="150"/>
+    <ellipse cx="260" cy="210" rx="105" ry="150"/>
+    <path d="M260 60 V360 M110 210 H410"/>
+  </g>
+  <g stroke="#00ff9c" stroke-width="1.6" fill="none" stroke-opacity=".9">
+    <path d="M165 135 L250 182 L330 150 L372 232 L290 290 L200 262 Z"/>
+    <path d="M250 182 L290 290 M330 150 L200 262"/>
+  </g>
+  <g fill="#00ff9c">
+    <circle cx="165" cy="135" r="6"/><circle cx="250" cy="182" r="7"/><circle cx="330" cy="150" r="6"/>
+    <circle cx="372" cy="232" r="6"/><circle cx="290" cy="290" r="7"/><circle cx="200" cy="262" r="6"/>
+  </g>
+  <circle cx="330" cy="150" r="16" fill="none" stroke="#ff2bd6" stroke-width="2"/>
+  <circle cx="330" cy="150" r="26" fill="none" stroke="#ff2bd6" stroke-opacity=".4" stroke-width="1.5"/>
+  <g font-family="monospace" font-size="12">
+    <text x="344" y="130" fill="#ff2bd6">vuln detected</text>
+    <text x="52" y="120" fill="#00d4ff">scan: 10.0.0.0/24</text>
+    <text x="360" y="320" fill="#00ff9c">patch → verify</text>
+  </g>
+</svg>
