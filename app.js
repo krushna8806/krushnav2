@@ -312,26 +312,123 @@ function setupGate() {
   };
 }
 
-async function greetUser(first) {
+// ------------------------------------------------------------ voice & sound
+// Robotic greeting: the browser's built-in text-to-speech (deep, slowed pitch) + synthesised
+// sci-fi sound effects made with the Web Audio API. No audio files are needed.
+const LS_MUTE = "kc_voice_muted";
+const canSpeak = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+let audioCtx = null;
+const isMuted = () => { try { return localStorage.getItem(LS_MUTE) === "1"; } catch { return false; } };
+const setMuted = (m) => { try { localStorage.setItem(LS_MUTE, m ? "1" : "0"); } catch { /* ignore */ } };
+
+function getCtx() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  } catch { return null; }
+}
+function tone({ f0, f1 = f0, dur = 0.1, type = "square", vol = 0.05, delay = 0 }) {
+  if (isMuted()) return;
+  const c = getCtx(); if (!c) return;
+  try {
+    const t = c.currentTime + delay;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch { /* ignore */ }
+}
+const sfxPowerUp = () => { tone({ f0: 110, f1: 880, dur: 0.55, type: "sawtooth", vol: 0.05 }); tone({ f0: 220, f1: 1760, dur: 0.55, type: "square", vol: 0.025, delay: 0.05 }); };
+const sfxBlip = () => tone({ f0: 900 + Math.random() * 500, dur: 0.035, type: "square", vol: 0.02 });
+const sfxDone = () => [660, 880, 1320].forEach((f, i) => tone({ f0: f, dur: 0.12, type: "triangle", vol: 0.05, delay: i * 0.09 }));
+
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
+  const prefs = [/google uk english male/i, /microsoft (mark|david|ravi|guy)/i, /daniel/i, /alex/i, /fred/i, /male/i, /google us english/i];
+  for (const p of prefs) { const v = vs.find((x) => p.test(x.name)); if (v) return v; }
+  return vs[0] || null;
+}
+let activeUtterance = null;   // keep a reference so the browser does not garbage-collect it mid-speech
+function speak(text, onDone) {
+  if (!canSpeak || isMuted()) return false;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const v = pickVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-US";
+    u.pitch = 0.55;   // low = deeper, more robotic
+    u.rate = 0.92;
+    u.volume = 1;
+    u.onend = u.onerror = () => { activeUtterance = null; onDone && onDone(); };
+    activeUtterance = u;
+    speechSynthesis.speak(u);
+    return true;
+  } catch { return false; }
+}
+function stopSpeaking() { try { if (canSpeak) speechSynthesis.cancel(); } catch { /* ignore */ } }
+
+async function greetUser(isFirst) {
   const hero = $("#heroGreet");
-  hero.textContent = first ? `> Hello, ${user.name}. Access granted.` : `> Welcome back, ${user.name}.`;
+  hero.textContent = isFirst ? `> Hello, ${user.name}. Access granted.` : `> Welcome back, ${user.name}.`;
   hero.hidden = false;
 
-  if (first) {
-    const g = $("#greet");
-    const nm = $("#greetName");
-    nm.textContent = "";
-    const hi = document.createElement("span"); hi.textContent = "Welcome, ";
-    nm.append(hi, document.createTextNode(user.name));   // textContent-safe
-    g.classList.remove("out"); g.hidden = false;
-    const stop = startRain($("#greetRain"), { speed: 1.4, fade: 0.08 });
-    await sleep(3600);
-    g.classList.add("out");
-    await sleep(800);
-    g.hidden = true; stop();
-  } else {
-    toast(`Welcome back, ${user.name}`);
-  }
+  if (!isFirst) { toast(`Welcome back, ${user.name}`); return; }
+
+  const g = $("#greet"), nm = $("#greetName"), line = $("#greetLine"), eq = $("#greetEq");
+  const muteBtn = $("#greetMute"), skipBtn = $("#greetSkip");
+  const firstName = user.name.split(" ")[0];
+  const text = `Hello ${firstName}, how was your day? Welcome to my portfolio.`;
+
+  nm.textContent = "";
+  const hi = document.createElement("span"); hi.textContent = "Welcome, ";
+  nm.append(hi, document.createTextNode(user.name));   // textContent-safe
+  line.textContent = "";
+  g.classList.remove("out"); g.hidden = false;
+  const stopRain = startRain($("#greetRain"), { speed: 1.4, fade: 0.08 });
+
+  const renderMute = () => {
+    muteBtn.textContent = isMuted() ? "Sound: OFF" : "Sound: ON";
+    muteBtn.setAttribute("aria-pressed", String(isMuted()));
+    eq.classList.toggle("talking", !isMuted() && speaking);
+  };
+  let speaking = false, skipped = false;
+  muteBtn.onclick = () => { const m = !isMuted(); setMuted(m); if (m) stopSpeaking(); renderMute(); };
+  const skipped$ = new Promise((res) => { skipBtn.onclick = () => { skipped = true; res(); }; });
+
+  // These run straight away, inside the click that submitted the form - browsers only allow sound after a click.
+  getCtx(); sfxPowerUp();
+  let speechDone; const spoken$ = new Promise((res) => (speechDone = res));
+  speaking = speak(`Access granted. Hello ${firstName}. How was your day? Welcome to my portfolio.`, () => { speaking = false; renderMute(); speechDone(); });
+  renderMute();
+
+  (async () => {   // typed text with data-blip sounds
+    for (const ch of text) {
+      if (skipped) break;
+      line.textContent += ch;
+      if (ch !== " ") sfxBlip();
+      await sleep(42);
+    }
+    line.textContent = text;
+  })();
+
+  await Promise.race([
+    skipped$,
+    Promise.all([sleep(4200), speaking ? spoken$ : Promise.resolve()]),
+    sleep(12000),                       // never keep the visitor waiting longer than this
+  ]);
+
+  stopSpeaking(); speaking = false; renderMute();
+  line.textContent = text;
+  sfxDone();
+  g.classList.add("out");
+  await sleep(800);
+  g.hidden = true; stopRain();
 }
 
 // ----------------------------------------------------------- social popup
@@ -705,6 +802,7 @@ async function boot() {
   const admin = setupAdmin();
   setupFindings();
   startRain($("#bgRain"), { speed: 0.7, fade: 0.1, size: 18 });
+  if (canSpeak) { try { speechSynthesis.getVoices(); } catch { /* ignore */ } }
 
   // glitch heading effect on modal titles
   $$(".glitch").forEach((g) => g.classList.add("on"));

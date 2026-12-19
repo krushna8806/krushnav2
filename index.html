@@ -256,7 +256,12 @@
     <div class="greet-inner">
       <p class="greet-top">ACCESS GRANTED</p>
       <h2 id="greetName" class="greet-name"></h2>
-      <p class="greet-sub">Welcome to my corner of the internet.</p>
+      <p id="greetLine" class="greet-line" aria-live="polite"></p>
+      <div id="greetEq" class="greet-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="greet-tools">
+        <button id="greetMute" class="btn btn-sm" type="button" aria-pressed="false">Sound: ON</button>
+        <button id="greetSkip" class="btn btn-sm btn-ghost" type="button">Skip &rsaquo;</button>
+      </div>
     </div>
   </div>
 
@@ -371,6 +376,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <noscript><div class="noscript">This portfolio needs JavaScript enabled.</div></noscript>
-    <script type="module" src="app.js?v=5"></script>
+    <script type="module" src="app.js?v=6"></script>
 </body>
 </html>
