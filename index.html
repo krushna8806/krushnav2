@@ -325,6 +325,33 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <noscript><div class="noscript">This portfolio needs JavaScript enabled.</div></noscript>
+    <!-- error reporter: if the site script fails to start, show a readable message -->
+  <script>
+  (function () {
+    var errors = [];
+    function same(u) { try { return new URL(u, location.href).origin === location.origin; } catch (x) { return false; } }
+    window.addEventListener("error", function (e) {
+      var t = e.target;
+      if (t && t !== window && t.tagName) {
+        if (t.tagName === "SCRIPT" && same(t.src)) errors.push("Could not load script: " + t.src);
+        else if (t.tagName === "LINK" && t.rel === "stylesheet" && same(t.href)) errors.push("Could not load stylesheet: " + t.href);
+        return;
+      }
+      errors.push((e.message || "Script error") + (e.filename ? "\nFile: " + e.filename.split("/").pop() + " line " + e.lineno : ""));
+    }, true);
+    window.addEventListener("unhandledrejection", function (e) {
+      errors.push("Error: " + ((e.reason && e.reason.message) || e.reason));
+    });
+    setTimeout(function () {
+      if (window.__kcBooted) return;
+      var d = document.createElement("div");
+      d.setAttribute("style", "position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#1a0007;color:#ffd0d8;border:2px solid #ff4d6d;border-radius:10px;padding:14px 16px;font:14px/1.5 monospace;white-space:pre-wrap;word-break:break-word;max-height:60vh;overflow:auto");
+      d.textContent = "SITE ERROR - please send a screenshot of this box:\n\n" +
+        (errors.length ? errors.join("\n\n") : "The site script did not start (no specific error was reported).\nOpen the addresses ending in /app.js, /config.js, /validators.js and /storage.js in your browser - each must show code, not a 404 page.");
+      document.body.appendChild(d);
+    }, 4000);
+  })();
+  </script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

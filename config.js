@@ -12,10 +12,10 @@ export const CONFIG = {
     githubUser: "krushna8806",
   },
 
-  // Resume file. To update your resume, replace assets/resume.pdf in your
+  // Resume file. To update your resume, replace resume.pdf in your
   // GitHub repo (see the guide). Only you can do this - it needs your GitHub login.
   resume: {
-   path: "resume.pdf",
+    path: "resume.pdf",
     downloadName: "Krushna_Chavan_Resume.pdf",
   },
 
@@ -36,27 +36,7 @@ export const CONFIG = {
   //  (data stays inside each visitor's own browser - good for testing only).
   //  Follow the PDF guide, Part 3, then paste your values here.
   // ---------------------------------------------------------------
-  firebase: {// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyCWelwAkJ5muT2N2gGLwnepZPe3qKCF7ds",
-  authDomain: "krushna-11858.firebaseapp.com",
-  projectId: "krushna-11858",
-  storageBucket: "krushna-11858.firebasestorage.app",
-  messagingSenderId: "613822092551",
-  appId: "1:613822092551:web:416c3e80361021f81c61a2",
-  measurementId: "G-589XQPH3GC"
-};
-
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+  firebase: {
     apiKey: "",
     authDomain: "",
     projectId: "",
@@ -64,7 +44,7 @@ const analytics = getAnalytics(app);
   },
   // The Firebase Authentication user that you create for the admin login.
   // The portal password is checked by Firebase itself (server-side).
-  adminEmail: "krushnachavan8806@gmail.com",
+  adminEmail: "",
 
   // LOCAL MODE ONLY: SHA-256 hash of the admin password ("findme").
   // Ignored once Firebase is configured above.

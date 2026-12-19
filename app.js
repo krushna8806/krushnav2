@@ -549,6 +549,7 @@ function setupAdminPanel() {
 
 // -------------------------------------------------------------------- boot
 async function boot() {
+  window.__kcBooted = true;
   // resume link / names come from config so only config.js needs editing
   $$("a[href='resume.pdf']").forEach((a) => { a.href = CONFIG.resume.path; a.setAttribute("download", CONFIG.resume.downloadName); });
 
