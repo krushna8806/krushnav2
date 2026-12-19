@@ -568,6 +568,7 @@ async function openVault(username, password) {
 }
 
 function setupFindings() {
+  window.__kcFindingsReady = true;
   const login = $("#fLogin"), form = $("#fForm"), err = $("#fErr"), btn = $("#fBtn");
   const uI = $("#fUser"), pI = $("#fPass"), ok = $("#fExplore"), go = $("#fExploreBtn");
   let lockTimer = null, unlockedUrl = null;

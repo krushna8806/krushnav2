@@ -394,6 +394,18 @@
     }, 4000);
   })();
   </script>
-  <script type="module" src="app.js"></script>
+  <script>
+  /* If the button is clicked but the findings code did not load, say why instead of doing nothing. */
+  (function () {
+    var b = document.getElementById("exploreFindings");
+    if (!b) return;
+    b.addEventListener("click", function () {
+      if (!window.__kcFindingsReady) {
+        alert("The findings login is not loaded yet.\n\nThis page is still running an OLD app.js. Upload the newest app.js to your GitHub repo (replace the old one), wait 2 minutes, then press Ctrl+Shift+R.");
+      }
+    });
+  })();
+  </script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>
