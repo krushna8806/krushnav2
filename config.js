@@ -15,7 +15,7 @@ export const CONFIG = {
   // Resume file. To update your resume, replace assets/resume.pdf in your
   // GitHub repo (see the guide). Only you can do this - it needs your GitHub login.
   resume: {
-    path: "assets/resume.pdf",
+   path: "resume.pdf",
     downloadName: "Krushna_Chavan_Resume.pdf",
   },
 
