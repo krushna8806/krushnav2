@@ -157,7 +157,7 @@
     <section id="findings" class="section">
       <div class="section-head reveal">
         <p class="eyebrow">/ 03 / Findings</p>
-        <h2>Weaknesses I've <em>uncovered</em></h2>
+        <h2>Weaknesses I've <em>discovered</em></h2>
         <p class="sub">Vulnerabilities identified during practical learning and authorized security testing activities.</p>
       </div>
       <div class="vulns">
@@ -169,6 +169,13 @@
         <div class="vuln reveal"><code>DOM</code><h3>DOM-Based Vulnerabilities</h3></div>
         <div class="vuln reveal"><code>UNION</code><h3>UNION-Based SQL Injection</h3></div>
         <div class="vuln reveal"><code>RATE</code><h3>Missing Rate Limiting</h3></div>
+      </div>
+      <div class="reveal" style="text-align:center;margin-top:38px">
+        <button class="btn btn-primary" id="exploreFindings" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 11V8a5 5 0 0110 0v3M6 11h12v9H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Explore my findings
+        </button>
+        <p class="tiny">Protected &middot; login required</p>
       </div>
     </section>
 
@@ -318,6 +325,41 @@
       </div>
       <div class="table-wrap" id="tab-activity" hidden>
         <table><thead><tr><th>Time</th><th>Event</th><th>Visitor</th><th>Details</th></tr></thead><tbody id="activityBody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== FINDINGS LOGIN ===================== -->
+  <div id="fLogin" class="overlay" role="dialog" aria-modal="true" aria-labelledby="fTitle" hidden>
+    <form id="fForm" class="modal login" novalidate autocomplete="off">
+      <div class="modal-bar"><i></i><i></i><i></i><span>root@krushna-sec:~# unlock findings</span>
+        <button class="x" type="button" id="fClose" aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <h2 id="fTitle" class="glitch" data-text="FINDINGS VAULT">FINDINGS VAULT</h2>
+        <p class="muted">Enter your credentials to view my findings.</p>
+        <label for="fUser">Username</label>
+        <input id="fUser" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40">
+        <label for="fPass">Password</label>
+        <input id="fPass" type="password" autocomplete="off" maxlength="100">
+        <p class="err" id="fErr" role="alert"></p>
+        <button class="btn btn-primary btn-block" id="fBtn" type="submit">Unlock</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================== FINDINGS UNLOCKED ===================== -->
+  <div id="fExplore" class="overlay" role="dialog" aria-modal="true" aria-labelledby="fOkTitle" hidden>
+    <div class="modal login">
+      <div class="modal-bar"><i></i><i></i><i></i><span>root@krushna-sec:~# cat findings</span>
+        <button class="x" type="button" id="fExploreClose" aria-label="Close">&times;</button></div>
+      <div class="modal-body">
+        <p class="eyebrow">/ access granted</p>
+        <h2 id="fOkTitle" class="glitch" data-text="FINDINGS UNLOCKED">FINDINGS UNLOCKED</h2>
+        <p class="muted">Authentication successful. My findings and write-ups are ready for you.</p>
+        <a class="btn btn-primary btn-block" id="fExploreBtn" href="#" target="_blank" rel="noopener noreferrer">
+          Explore
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14m0 0l-6-6m6 6l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
       </div>
     </div>
   </div>

@@ -319,7 +319,7 @@ function showSocialPopup() {
   popupTimer = null;
   if (popupAlreadyShown()) return;
   // never interrupt the admin / login / gate screens - retry shortly
-  if (!$("#admin").hidden || !$("#login").hidden || !$("#gate").hidden || !$("#greet").hidden) {
+  if (!$("#admin").hidden || !$("#login").hidden || !$("#gate").hidden || !$("#greet").hidden || !$("#fLogin").hidden || !$("#fExplore").hidden) {
     popupTimer = setTimeout(showSocialPopup, 8000); return;
   }
   try { localStorage.setItem(LS_POPUP, "1"); } catch { /* ignore */ }   // mark BEFORE showing -> only ever once
@@ -342,10 +342,10 @@ function showSocialPopup() {
 }
 
 // ------------------------------------------------------------- admin portal
-function getLock() {
-  try { return JSON.parse(localStorage.getItem(LS_LOCK) || "null") || { fails: 0, until: 0 }; } catch { return { fails: 0, until: 0 }; }
+function getLock(key = LS_LOCK) {
+  try { return JSON.parse(localStorage.getItem(key) || "null") || { fails: 0, until: 0 }; } catch { return { fails: 0, until: 0 }; }
 }
-function setLock(l) { try { localStorage.setItem(LS_LOCK, JSON.stringify(l)); } catch { /* ignore */ } }
+function setLock(l, key = LS_LOCK) { try { localStorage.setItem(key, JSON.stringify(l)); } catch { /* ignore */ } }
 
 function fmtTime(iso) {
   const d = new Date(iso);
@@ -547,6 +547,106 @@ function setupAdminPanel() {
   }));
 }
 
+// ------------------------------------------------------- findings vault
+// The Drive link is stored ENCRYPTED (AES-GCM, key derived from username + password),
+// so it is not readable in the page source. It can only be unlocked with the right login.
+const LS_FLOCK = "kc_findings_lock";
+const VAULT = {"salt": "xtI8F0hLDgOeX4hid3dIsQ==", "iv": "QqZO3/rjKFeZLPTC", "ct": "O3/bbds5eJzzVMMYma88wpozCAtCQK9kUn4dSyNjF/yU9V8QQZqr6ON/dUpWdLNNSdradhyTtDG1jiA8JizkDDbnPBPzqDkIIxt1HC1Gj/UfYe4vtWkGaF7/DaZQPHjWATRBcGc9cA=="};
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+async function openVault(username, password) {
+  try {
+    const enc = new TextEncoder();
+    const km = await crypto.subtle.importKey("raw", enc.encode(username.trim().toLowerCase() + ":" + password), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", salt: b64(VAULT.salt), iterations: 200000, hash: "SHA-256" },
+      km, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(VAULT.iv) }, key, b64(VAULT.ct));
+    const url = new TextDecoder().decode(plain);
+    return url.startsWith("https://drive.google.com/") ? url : null;
+  } catch { return null; }
+}
+
+function setupFindings() {
+  const login = $("#fLogin"), form = $("#fForm"), err = $("#fErr"), btn = $("#fBtn");
+  const uI = $("#fUser"), pI = $("#fPass"), ok = $("#fExplore"), go = $("#fExploreBtn");
+  let lockTimer = null, unlockedUrl = null;
+
+  const anyOpen = () => !$("#admin").hidden || !login.hidden || !ok.hidden || !$("#social").hidden || !$("#login").hidden || !$("#gate").hidden;
+
+  function renderLock() {
+    clearInterval(lockTimer);
+    const l = getLock(LS_FLOCK);
+    if (l.until - Date.now() > 0) {
+      btn.disabled = uI.disabled = pI.disabled = true;
+      const tick = () => {
+        const r = getLock(LS_FLOCK).until - Date.now();
+        if (r <= 0) {
+          clearInterval(lockTimer); setLock({ fails: 0, until: 0 }, LS_FLOCK);
+          err.textContent = ""; btn.disabled = uI.disabled = pI.disabled = false; return;
+        }
+        err.textContent = `Too many failed attempts. Locked for ${mmss(r)}.`;
+      };
+      tick(); lockTimer = setInterval(tick, 1000);
+      return true;
+    }
+    if (l.until) setLock({ fails: 0, until: 0 }, LS_FLOCK);
+    btn.disabled = uI.disabled = pI.disabled = false;
+    return false;
+  }
+
+  function openLogin() {
+    login.hidden = false; lockBody(true);
+    err.textContent = ""; uI.value = ""; pI.value = "";
+    if (!renderLock()) setTimeout(() => uI.focus(), 200);
+  }
+  function closeLogin() { login.hidden = true; clearInterval(lockTimer); pI.value = ""; if (!anyOpen()) lockBody(false); }
+  function openExplore() { go.href = unlockedUrl; ok.hidden = false; lockBody(true); }
+  function closeExplore() { ok.hidden = true; if (!anyOpen()) lockBody(false); }
+
+  $("#exploreFindings").addEventListener("click", () => {
+    log("findings_click", "explore my findings");
+    if (unlockedUrl) openExplore(); else openLogin();
+  });
+  $("#fClose").addEventListener("click", closeLogin);
+  $("#fExploreClose").addEventListener("click", closeExplore);
+  login.addEventListener("click", (e) => { if (e.target === login) closeLogin(); });
+  ok.addEventListener("click", (e) => { if (e.target === ok) closeExplore(); });
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (!login.hidden) closeLogin(); else if (!ok.hidden) closeExplore();
+  });
+  go.addEventListener("click", () => log("findings_open", "drive opened"));
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (renderLock()) return;
+    btn.disabled = true; btn.textContent = "Verifying...";
+    const url = await openVault(uI.value, pI.value);
+    btn.textContent = "Unlock";
+    if (url) {
+      setLock({ fails: 0, until: 0 }, LS_FLOCK);
+      unlockedUrl = url;
+      log("findings_login_ok", "findings unlocked");
+      pI.value = ""; closeLogin(); openExplore();
+      return;
+    }
+    const l = getLock(LS_FLOCK);
+    l.fails = (l.fails || 0) + 1;
+    log("findings_login_fail", `wrong credentials (attempt ${l.fails})`);
+    pI.value = "";
+    if (l.fails >= CONFIG.maxLoginAttempts) {
+      l.until = Date.now() + CONFIG.lockoutMinutes * 60 * 1000;
+      setLock(l, LS_FLOCK); renderLock();
+    } else {
+      setLock(l, LS_FLOCK);
+      btn.disabled = false;
+      err.textContent = `Access denied. ${CONFIG.maxLoginAttempts - l.fails} attempt(s) remaining.`;
+    }
+    form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
+  });
+}
+
 // -------------------------------------------------------------------- boot
 async function boot() {
   window.__kcBooted = true;
@@ -559,6 +659,7 @@ async function boot() {
   setupAdminPanel();
   const gate = setupGate();
   const admin = setupAdmin();
+  setupFindings();
   startRain($("#bgRain"), { speed: 0.7, fade: 0.1, size: 18 });
 
   // glitch heading effect on modal titles
