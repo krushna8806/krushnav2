@@ -327,10 +327,10 @@ function showSocialPopup() {
 
   const el = $("#social");
   // image fallbacks
-  const gh = $("#socGhImg"); gh.onerror = () => { gh.onerror = null; gh.src = "assets/avatar.svg"; };
+  const gh = $("#socGhImg"); gh.onerror = () => { gh.onerror = null; gh.src = "avatar.svg"; };
   const li = $("#socLiImg");
-  li.onerror = () => { li.onerror = null; li.src = "assets/linkedin-profile.svg"; };
-  if (li.complete && li.naturalWidth === 0) li.src = "assets/linkedin-profile.svg";
+  li.onerror = () => { li.onerror = null; li.src = "linkedin-profile.svg"; };
+  if (li.complete && li.naturalWidth === 0) li.src = "linkedin-profile.svg";
 
   el.hidden = false; lockBody(true);
   const close = () => { el.hidden = true; lockBody(false); document.removeEventListener("keydown", onKey); };
@@ -550,7 +550,7 @@ function setupAdminPanel() {
 // -------------------------------------------------------------------- boot
 async function boot() {
   // resume link / names come from config so only config.js needs editing
-  $$("a[href='assets/resume.pdf']").forEach((a) => { a.href = CONFIG.resume.path; a.setAttribute("download", CONFIG.resume.downloadName); });
+  $$("a[href='resume.pdf']").forEach((a) => { a.href = CONFIG.resume.path; a.setAttribute("download", CONFIG.resume.downloadName); });
 
   initStore();
   setupScroll();
