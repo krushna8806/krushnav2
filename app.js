@@ -551,7 +551,7 @@ function setupAdminPanel() {
 // The Drive link is stored ENCRYPTED (AES-GCM, key derived from username + password),
 // so it is not readable in the page source. It can only be unlocked with the right login.
 const LS_FLOCK = "kc_findings_lock";
-const VAULT = {"salt": "xtI8F0hLDgOeX4hid3dIsQ==", "iv": "QqZO3/rjKFeZLPTC", "ct": "O3/bbds5eJzzVMMYma88wpozCAtCQK9kUn4dSyNjF/yU9V8QQZqr6ON/dUpWdLNNSdradhyTtDG1jiA8JizkDDbnPBPzqDkIIxt1HC1Gj/UfYe4vtWkGaF7/DaZQPHjWATRBcGc9cA=="};
+const VAULT = {"salt": "fPCWPHbIZLvqHRAJyfK7iw==", "iv": "mzNgY+4NZtiOwuJl", "iter": 600000, "ct": "+I4aFRuzxywoi+0YW0ZQHHz/wS7EbSwQK9BEIt9Ixl3Wi+/mLg4IWyTO4ZHf+WFC4ZX+XxjebOOPGeWOYMMJLo0oNR3l0gd+jGSHKqsMXSTtqw8CnX9p8VNOjRN3HrmKN81nHUf+rQ=="};
 const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 async function openVault(username, password) {
@@ -559,7 +559,7 @@ async function openVault(username, password) {
     const enc = new TextEncoder();
     const km = await crypto.subtle.importKey("raw", enc.encode(username.trim().toLowerCase() + ":" + password), "PBKDF2", false, ["deriveKey"]);
     const key = await crypto.subtle.deriveKey(
-      { name: "PBKDF2", salt: b64(VAULT.salt), iterations: 200000, hash: "SHA-256" },
+      { name: "PBKDF2", salt: b64(VAULT.salt), iterations: VAULT.iter, hash: "SHA-256" },
       km, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(VAULT.iv) }, key, b64(VAULT.ct));
     const url = new TextDecoder().decode(plain);
@@ -648,6 +648,8 @@ function setupFindings() {
   });
 }
 
+function refHost() { try { return document.referrer ? new URL(document.referrer).hostname : ""; } catch { return ""; } }
+
 // -------------------------------------------------------------------- boot
 async function boot() {
   window.__kcBooted = true;
@@ -666,7 +668,7 @@ async function boot() {
   // glitch heading effect on modal titles
   $$(".glitch").forEach((g) => g.classList.add("on"));
 
-  log("visit", (document.referrer ? "from " + new URL(document.referrer).hostname : "direct") + " | " + innerWidth + "x" + innerHeight);
+  log("visit", (refHost() ? "from " + refHost() : "direct") + " | " + innerWidth + "x" + innerHeight);
 
   await runIntro();
   heroSequence();

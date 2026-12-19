@@ -71,9 +71,21 @@ export async function addActivity(rec) {
   }
 }
 
-async function sha256(text) {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+// LOCAL MODE ONLY: salted PBKDF2 verifier (the password itself is not stored anywhere).
+// With Firebase configured, the password is checked by Firebase on its servers instead.
+const LOCAL_ADMIN = {"salt": "9CkTfvmn2S4ZvqYflwzmHg==", "iter": 600000, "hash": "T3NfVtA58GKcRa9lX/Xfsh7DOMVJ49eAwugDUWrNGuQ="};
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+async function verifyLocal(password) {
+  try {
+    const km = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits(
+      { name: "PBKDF2", salt: b64(LOCAL_ADMIN.salt), iterations: LOCAL_ADMIN.iter, hash: "SHA-256" }, km, 256));
+    const want = b64(LOCAL_ADMIN.hash);
+    let diff = bits.length ^ want.length;
+    for (let i = 0; i < bits.length && i < want.length; i++) diff |= bits[i] ^ want[i];
+    return diff === 0;
+  } catch { return false; }
 }
 
 /** @returns {Promise<boolean>} true if the password is correct */
@@ -85,7 +97,7 @@ export async function adminSignIn(password) {
       return true;
     } catch { return false; }
   }
-  return (await sha256(password)) === CONFIG.localPasswordHash;
+  return verifyLocal(password);
 }
 
 export async function adminSignOut() {

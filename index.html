@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Security: strict Content-Security-Policy (no inline scripts, only the origins this site really uses) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://github.com https://avatars.githubusercontent.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <script src="guard.js?v=4"></script>
   <title>Krushna Chavan | Penetration Tester &amp; Ethical Hacker</title>
   <meta name="description" content="Portfolio of Krushna Chavan - Penetration Tester and Ethical Hacker focused on web application security, vulnerability assessment and vulnerability management.">
   <meta name="theme-color" content="#050a0f">
@@ -367,45 +371,6 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <noscript><div class="noscript">This portfolio needs JavaScript enabled.</div></noscript>
-    <!-- error reporter: if the site script fails to start, show a readable message -->
-  <script>
-  (function () {
-    var errors = [];
-    function same(u) { try { return new URL(u, location.href).origin === location.origin; } catch (x) { return false; } }
-    window.addEventListener("error", function (e) {
-      var t = e.target;
-      if (t && t !== window && t.tagName) {
-        if (t.tagName === "SCRIPT" && same(t.src)) errors.push("Could not load script: " + t.src);
-        else if (t.tagName === "LINK" && t.rel === "stylesheet" && same(t.href)) errors.push("Could not load stylesheet: " + t.href);
-        return;
-      }
-      errors.push((e.message || "Script error") + (e.filename ? "\nFile: " + e.filename.split("/").pop() + " line " + e.lineno : ""));
-    }, true);
-    window.addEventListener("unhandledrejection", function (e) {
-      errors.push("Error: " + ((e.reason && e.reason.message) || e.reason));
-    });
-    setTimeout(function () {
-      if (window.__kcBooted) return;
-      var d = document.createElement("div");
-      d.setAttribute("style", "position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#1a0007;color:#ffd0d8;border:2px solid #ff4d6d;border-radius:10px;padding:14px 16px;font:14px/1.5 monospace;white-space:pre-wrap;word-break:break-word;max-height:60vh;overflow:auto");
-      d.textContent = "SITE ERROR - please send a screenshot of this box:\n\n" +
-        (errors.length ? errors.join("\n\n") : "The site script did not start (no specific error was reported).\nOpen the addresses ending in /app.js, /config.js, /validators.js and /storage.js in your browser - each must show code, not a 404 page.");
-      document.body.appendChild(d);
-    }, 4000);
-  })();
-  </script>
-  <script>
-  /* If the button is clicked but the findings code did not load, say why instead of doing nothing. */
-  (function () {
-    var b = document.getElementById("exploreFindings");
-    if (!b) return;
-    b.addEventListener("click", function () {
-      if (!window.__kcFindingsReady) {
-        alert("The findings login is not loaded yet.\n\nThis page is still running an OLD app.js. Upload the newest app.js to your GitHub repo (replace the old one), wait 2 minutes, then press Ctrl+Shift+R.");
-      }
-    });
-  })();
-  </script>
-  <script type="module" src="app.js?v=3"></script>
+    <script type="module" src="app.js?v=4"></script>
 </body>
 </html>
