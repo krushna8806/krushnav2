@@ -37,14 +37,14 @@ export const CONFIG = {
   //  Follow the PDF guide, Part 3, then paste your values here.
   // ---------------------------------------------------------------
   firebase: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    appId: "",
+    apiKey: "AIzaSyCWelwAkJ5muT2N2gGLwnepZPe3qKCF7ds",
+    authDomain: "krushna-11858.firebaseapp.com",
+    projectId: "krushna-11858",
+    appId: "1:613822092551:web:416c3e80361021f81c61a2",
   },
   // The Firebase Authentication user that you create for the admin login.
   // The portal password is checked by Firebase itself (server-side).
-  adminEmail: "",
+  adminEmail: "krushnachavan8806@gmail.com",
 
   // LOCAL MODE ONLY: SHA-256 hash of the admin password ("findme").
   // Ignored once Firebase is configured above.
