@@ -7,6 +7,8 @@ const LS_ACTIVITY = "kc_activity_local";
 const MAX_LOCAL = 500;
 
 let mode = "local"; // "firebase" | "local"
+let initError = "";
+let authProblem = "";
 let fb = null;      // { db, auth, fns }
 let ready = null;
 
@@ -22,6 +24,8 @@ function lsPush(key, rec) {
 }
 
 export function storageMode() { return mode; }
+export function storageProblem() { return initError; }
+export function authProblemInfo() { return authProblem; }
 
 export function initStore() {
   if (ready) return ready;
@@ -38,6 +42,7 @@ export function initStore() {
       mode = "firebase";
     } catch (err) {
       console.warn("Firebase unavailable, using local mode.", err);
+      initError = (err && (err.code || err.message)) ? String(err.code || err.message).slice(0, 120) : "unknown";
       mode = "local";
     }
     return mode;
@@ -56,7 +61,8 @@ export async function addVisitor(rec) {
     const { doc, setDoc } = fb.fs;
     await setDoc(doc(fb.db, "visitors", rec.email), rec); // one record per email
   } catch (err) {
-    console.debug("visitor not stored (probably already registered)", err?.code);
+    // permission-denied here is normal when the same email registers again (records are never overwritten)
+    console.debug("visitor not stored", err?.code);
   }
 }
 
@@ -94,8 +100,14 @@ export async function adminSignIn(password) {
   if (mode === "firebase") {
     try {
       await fb.au.signInWithEmailAndPassword(fb.auth, CONFIG.adminEmail, password);
+      authProblem = "";
       return true;
-    } catch { return false; }
+    } catch (err) {
+      const code = (err && err.code) || "";
+      const wrongLogin = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-email", "auth/missing-password", "auth/invalid-login-credentials"];
+      authProblem = wrongLogin.includes(code) ? "" : (code || "unknown");
+      return false;
+    }
   }
   return verifyLocal(password);
 }

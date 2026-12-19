@@ -1,8 +1,8 @@
-import { CONFIG } from "./config.js";
+import { CONFIG, firebaseConfigured } from "./config.js";
 import { validateName, validateEmail, cleanNameInput, cleanEmailInput } from "./validators.js";
 import {
   initStore, storageMode, addVisitor, addActivity,
-  adminSignIn, adminSignOut, listVisitors, listActivity,
+  adminSignIn, adminSignOut, listVisitors, listActivity, authProblemInfo, storageProblem,
 } from "./storage.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -22,11 +22,41 @@ const SESSION = (() => {
   } catch { return "nosession"; }
 })();
 
-function loadUser() {
+// Registration is remembered for 30 days in THREE places (localStorage, a cookie, sessionStorage),
+// so a refresh - or a browser that blocks one of them - does not ask the visitor to register again.
+const USER_TTL = 30 * 864e5;
+const cookiePath = location.pathname.replace(/[^/]*$/, "") || "/";
+function readCookie(n) {
+  try { const m = document.cookie.match(new RegExp("(?:^|; )" + n + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : null; } catch { return null; }
+}
+function writeCookie(n, v, ms) {
   try {
-    const u = JSON.parse(localStorage.getItem(LS_USER) || "null");
-    if (u && u.name && u.email && validateName(u.name).ok && validateEmail(u.email).ok) return u;
+    document.cookie = n + "=" + encodeURIComponent(v) + "; max-age=" + Math.floor(ms / 1000) + "; path=" + cookiePath +
+      "; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
   } catch { /* ignore */ }
+}
+function saveUser(u) {
+  const s = JSON.stringify(u);
+  try { localStorage.setItem(LS_USER, s); } catch { /* ignore */ }
+  try { sessionStorage.setItem(LS_USER, s); } catch { /* ignore */ }
+  writeCookie(LS_USER, s, USER_TTL);
+}
+function loadUser() {
+  const sources = [
+    () => localStorage.getItem(LS_USER),
+    () => readCookie(LS_USER),
+    () => sessionStorage.getItem(LS_USER),
+  ];
+  for (const get of sources) {
+    try {
+      const u = JSON.parse(get() || "null");
+      if (u && u.name && u.email && validateName(u.name).ok && validateEmail(u.email).ok &&
+          Date.now() - (u.regAt || 0) < USER_TTL) {
+        saveUser(u);            // re-sync the other storage places
+        return u;
+      }
+    } catch { /* try next source */ }
+  }
   return null;
 }
 let user = loadUser();
@@ -266,7 +296,7 @@ function setupGate() {
       return;
     }
     user = { name: n.value, email: m.value, regAt: Date.now() };
-    try { localStorage.setItem(LS_USER, JSON.stringify(user)); } catch { /* ignore */ }
+    saveUser(user);
     addVisitor({
       name: user.name, email: user.email, time: new Date(user.regAt).toISOString(),
       ua: (navigator.userAgent || "").slice(0, 190),
@@ -399,6 +429,15 @@ function setupAdmin() {
     // always run the password check so timing doesn't reveal which field was wrong
     const okPass = await adminSignIn(p);
     btn.textContent = "Authenticate";
+    const svcProblem = !okPass ? authProblemInfo() : "";
+    if (svcProblem) {   // not a wrong password: the login service itself has a problem - say so, don't count it
+      btn.disabled = false;
+      err.classList.remove("info");
+      err.textContent = svcProblem === "auth/too-many-requests"
+        ? "Firebase has temporarily blocked logins after too many tries. Wait a few minutes and retry."
+        : `Login service error (${svcProblem}). Check the Firebase setup in the guide.`;
+      return;
+    }
     if (okUser && okPass) {
       setLock({ fails: 0, until: 0 });
       log("admin_login_ok", "admin signed in");
@@ -457,7 +496,9 @@ async function refreshAdmin() {
   const note = $("#adminNote");
   if (mode === "local") {
     note.hidden = false;
-    note.textContent = "Local mode: showing only data saved in THIS browser. Connect Firebase (guide, Part 3) to see visitors from all devices.";
+    note.textContent = firebaseConfigured()
+      ? "Firebase is filled in but could not start (" + (storageProblem() || "unknown error") + "). Visitors are NOT being shared. Check config.js values and that this domain is listed under Firebase > Authentication > Settings > Authorized domains."
+      : "Local mode: showing only data saved in THIS browser, so visitors on other devices will NOT appear here. Add your Firebase values to config.js (guide, Part 3) to see everyone.";
   } else note.hidden = true;
 
   try {
